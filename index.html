@@ -60,6 +60,24 @@ body.locked { overflow:hidden; }
 .intro.closed { opacity:0; visibility:hidden; pointer-events:none; }
 @keyframes introRise { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:translateY(0); } }
 
+
+/* Tombol musik mengambang */
+.music-toggle {
+  position:fixed; right:max(18px, env(safe-area-inset-right));
+  bottom:max(20px, env(safe-area-inset-bottom)); z-index:30;
+  display:flex; align-items:center; gap:9px;
+  border:1px solid rgba(76,64,60,.72); border-radius:999px;
+  padding:11px 15px; background:rgba(253,252,251,.94); color:#2b2421;
+  box-shadow:0 4px 18px rgba(0,0,0,.14); cursor:pointer;
+  font:12px Georgia,serif; letter-spacing:.08em;
+  transition:transform .2s ease, background .2s ease;
+}
+.music-toggle:hover { transform:translateY(-2px); background:#fff; }
+.music-toggle:focus-visible { outline:2px solid #8b7770; outline-offset:4px; }
+.music-icon { width:17px; height:17px; display:inline-block; }
+.music-toggle.playing .music-icon { animation: musicPulse 1.2s ease-in-out infinite; }
+@keyframes musicPulse { 50% { transform:scale(1.18); } }
+
 @media (min-width:700px) {
   .pages { padding:24px 0; gap:18px; }
   .page { box-shadow:0 4px 24px rgba(0,0,0,.12); }
@@ -71,6 +89,15 @@ body.locked { overflow:hidden; }
 </style>
 </head>
 <body class="locked">
+<audio id="weddingMusic" preload="auto" loop>
+  <source src="https://giant-weta-744cpp.my.canva.site/invitationweddingilhamdinda/_assets/audio/19fa09ddb2bd388bc382624960a359d3.m4a" type="audio/mp4">
+</audio>
+<button class="music-toggle" id="musicToggle" type="button" aria-label="Putar musik" aria-pressed="false">
+  <svg class="music-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle>
+  </svg>
+  <span id="musicLabel">Putar Musik</span>
+</button>
 <section class="intro" id="intro" aria-label="Pembuka undangan">
   <div class="intro-card">
     <p class="kicker">The Wedding Of</p>
@@ -95,6 +122,37 @@ body.locked { overflow:hidden; }
   const intro = document.getElementById('intro');
   const openButton = document.getElementById('openInvitation');
   const pages = document.querySelectorAll('.page');
+  const music = document.getElementById('weddingMusic');
+  const musicButton = document.getElementById('musicToggle');
+  const musicLabel = document.getElementById('musicLabel');
+
+  const setMusicState = (playing) => {
+    musicButton.classList.toggle('playing', playing);
+    musicButton.setAttribute('aria-pressed', String(playing));
+    musicButton.setAttribute('aria-label', playing ? 'Matikan musik' : 'Putar musik');
+    musicLabel.textContent = playing ? 'Matikan Musik' : 'Putar Musik';
+  };
+
+  const startMusic = async () => {
+    try {
+      await music.play();
+      setMusicState(true);
+    } catch (error) {
+      setMusicState(false);
+      musicLabel.textContent = 'Putar Musik';
+    }
+  };
+
+  musicButton.addEventListener('click', async () => {
+    if (music.paused) {
+      await startMusic();
+    } else {
+      music.pause();
+      setMusicState(false);
+    }
+  });
+
+  music.addEventListener('ended', () => setMusicState(false));
 
   const reveal = (page) => page.classList.add('visible');
 
@@ -118,6 +176,8 @@ body.locked { overflow:hidden; }
     document.body.classList.remove('locked');
     // Tampilkan halaman pertama dengan transisi lembut.
     reveal(pages[0]);
+    // Musik dimulai setelah pengunjung menekan tombol Buka Undangan.
+    startMusic();
     window.setTimeout(() => {
       intro.setAttribute('aria-hidden', 'true');
     }, 850);
